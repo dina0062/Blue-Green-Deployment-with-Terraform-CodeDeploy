@@ -19,8 +19,12 @@ env:
   ECS_TASK_FAMILY: bluegreen-ecs-app
   CONTAINER_NAME: web
   CONTAINER_PORT: 80
+  DYNAMODB_TABLE_NAME: bluegreen-ecs-dev-items
+  AWSLOGS_GROUP: /ecs/bluegreen-ecs-dev
   CODEDEPLOY_APP_NAME: bluegreen-ecs-app
   CODEDEPLOY_DEPLOYMENT_GROUP: bluegreen-ecs-dg
+  POLL_INTERVAL_SECONDS: 15
+  POLL_TIMEOUT_MINUTES: 20
 
 jobs:
   deploy:
