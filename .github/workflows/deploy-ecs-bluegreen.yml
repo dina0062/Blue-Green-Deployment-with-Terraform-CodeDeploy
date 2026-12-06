@@ -62,6 +62,9 @@ jobs:
           IMAGE_URI: ${{ steps.build-image.outputs.image_uri }}
           EXECUTION_ROLE_ARN: ${{ secrets.ECS_EXECUTION_ROLE_ARN }}
           TASK_ROLE_ARN: ${{ secrets.ECS_TASK_ROLE_ARN }}
+          DYNAMODB_TABLE_NAME: ${{ env.DYNAMODB_TABLE_NAME }}
+          AWSLOGS_GROUP: ${{ env.AWSLOGS_GROUP }}
+          AWS_REGION: ${{ env.AWS_REGION }}
         run: |
           python3 -c '
           import json, os
@@ -73,6 +76,9 @@ jobs:
               raw.replace("__IMAGE_URI__", os.environ["IMAGE_URI"])
               .replace("__EXECUTION_ROLE_ARN__", os.environ["EXECUTION_ROLE_ARN"])
               .replace("__TASK_ROLE_ARN__", os.environ["TASK_ROLE_ARN"])
+              .replace("__DYNAMODB_TABLE_NAME__", os.environ["DYNAMODB_TABLE_NAME"])
+              .replace("__AWSLOGS_GROUP__", os.environ["AWSLOGS_GROUP"])
+              .replace("__AWS_REGION__", os.environ["AWS_REGION"])
           )
 
           task_def = json.loads(rendered)
