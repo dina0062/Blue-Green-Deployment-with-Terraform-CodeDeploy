@@ -1,0 +1,133 @@
+name: Deploy ECS Fargate Blue/Green
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "ecs-task-definition.json"
+      - ".github/workflows/deploy-ecs-bluegreen.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: bluegreen-ecs-app
+  ECS_TASK_FAMILY: bluegreen-ecs-app
+  CONTAINER_NAME: web
+  CONTAINER_PORT: 80
+  CODEDEPLOY_APP_NAME: bluegreen-ecs-app
+  CODEDEPLOY_DEPLOYMENT_GROUP: bluegreen-ecs-dg
+
+jobs:
+  deploy:
+    name: Build, Push, and Deploy to ECS Blue/Green
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image
+        id: build-image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+          docker build -t "${IMAGE_URI}" ./app
+          docker push "${IMAGE_URI}"
+          echo "image_uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
+
+      - name: Register new ECS Task Definition
+        id: register-task-def
+        env:
+          IMAGE_URI: ${{ steps.build-image.outputs.image_uri }}
+          EXECUTION_ROLE_ARN: ${{ secrets.ECS_EXECUTION_ROLE_ARN }}
+          TASK_ROLE_ARN: ${{ secrets.ECS_TASK_ROLE_ARN }}
+        run: |
+          python3 -c '
+          import json, os
+
+          with open("ecs-task-definition.json", "r", encoding="utf-8") as f:
+              raw = f.read()
+
+          rendered = (
+              raw.replace("__IMAGE_URI__", os.environ["IMAGE_URI"])
+              .replace("__EXECUTION_ROLE_ARN__", os.environ["EXECUTION_ROLE_ARN"])
+              .replace("__TASK_ROLE_ARN__", os.environ["TASK_ROLE_ARN"])
+          )
+
+          task_def = json.loads(rendered)
+          with open("rendered-task-def.json", "w", encoding="utf-8") as f:
+              json.dump(task_def, f)
+          '
+
+          TASK_DEF_ARN=$(aws ecs register-task-definition \
+            --cli-input-json file://rendered-task-def.json \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          echo "task_def_arn=${TASK_DEF_ARN}" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger AWS CodeDeploy Blue/Green deployment
+        env:
+          TASK_DEF_ARN: ${{ steps.register-task-def.outputs.task_def_arn }}
+        run: |
+          python3 -c '
+          import hashlib, json, os
+
+          appspec = {
+              "version": 0.0,
+              "Resources": [
+                  {
+                      "TargetService": {
+                          "Type": "AWS::ECS::Service",
+                          "Properties": {
+                              "TaskDefinition": os.environ["TASK_DEF_ARN"],
+                              "LoadBalancerInfo": {
+                                  "ContainerName": os.environ["CONTAINER_NAME"],
+                                  "ContainerPort": int(os.environ["CONTAINER_PORT"]),
+                              },
+                          },
+                      }
+                  }
+              ],
+          }
+
+          content = json.dumps(appspec)
+          sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+          revision = {
+              "revisionType": "AppSpecContent",
+              "appSpecContent": {
+                  "content": content,
+                  "sha256": sha256,
+              },
+          }
+
+          with open("codedeploy-revision.json", "w", encoding="utf-8") as f:
+              json.dump(revision, f)
+          '
+
+          DEPLOYMENT_ID=$(aws deploy create-deployment \
+            --application-name "${CODEDEPLOY_APP_NAME}" \
+            --deployment-group-name "${CODEDEPLOY_DEPLOYMENT_GROUP}" \
+            --cli-input-json file://codedeploy-revision.json \
+            --query 'deploymentId' \
+            --output text)
+
+          echo "Started CodeDeploy deployment: ${DEPLOYMENT_ID}"
