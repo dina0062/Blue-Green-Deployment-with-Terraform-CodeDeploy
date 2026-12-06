@@ -1,3 +1,8 @@
+output "environment" {
+  description = "Active Terraform workspace environment"
+  value       = local.env
+}
+
 output "vpc_id" {
   description = "ID of the created VPC"
   value       = aws_vpc.main.id
