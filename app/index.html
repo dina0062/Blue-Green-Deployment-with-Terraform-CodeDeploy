@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue/Green Deployment Demo</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 2rem 2.5rem;
+      max-width: 480px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">GREEN / ACTIVE</div>
+    <h1>Terraform + CodeDeploy</h1>
+    <p>Zero-downtime Blue/Green deployment running on EC2 Auto Scaling behind an ALB.</p>
+  </div>
+</body>
+</html>
