@@ -17,13 +17,21 @@
           "hostPort": 80,
           "protocol": "tcp"
         }
-      ]
-      environment = [
+      ],
+      "environment": [
         {
-          name  = "DYNAMODB_TABLE_NAME"
-          value = aws_dynamodb_table.app.name
+          "name": "DYNAMODB_TABLE_NAME",
+          "value": "__DYNAMODB_TABLE_NAME__"
         }
-      ]
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "__AWSLOGS_GROUP__",
+          "awslogs-region": "__AWS_REGION__",
+          "awslogs-stream-prefix": "web"
+        }
+      }
     }
   ]
 }
