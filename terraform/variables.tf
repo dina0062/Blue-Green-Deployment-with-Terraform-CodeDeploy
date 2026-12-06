@@ -5,15 +5,15 @@ variable "aws_region" {
 }
 
 variable "project_name" {
-  description = "Prefix used for naming resources"
+  description = "Base prefix used for naming resources"
   type        = string
   default     = "bluegreen-ecs"
 }
 
 variable "vpc_cidr" {
-  description = "CIDR block for the VPC"
+  description = "Optional override CIDR block for the VPC (defaults per workspace in locals.tf)"
   type        = string
-  default     = "10.0.0.0/16"
+  default     = null
 }
 
 variable "container_image" {
@@ -23,25 +23,25 @@ variable "container_image" {
 }
 
 variable "task_cpu" {
-  description = "Fargate CPU units (e.g., 256, 512, 1024)"
+  description = "Optional override Fargate CPU units (defaults per workspace in locals.tf)"
   type        = string
-  default     = "256"
+  default     = null
 }
 
 variable "task_memory" {
-  description = "Fargate memory in MiB"
+  description = "Optional override Fargate memory in MiB (defaults per workspace in locals.tf)"
   type        = string
-  default     = "512"
+  default     = null
 }
 
 variable "desired_count" {
-  description = "Desired number of Fargate tasks in the ECS service"
+  description = "Optional override desired number of Fargate tasks (defaults per workspace in locals.tf)"
   type        = number
-  default     = 2
+  default     = null
 }
 
 variable "termination_wait_time_minutes" {
-  description = "Minutes CodeDeploy waits after traffic shift before terminating Blue tasks"
+  description = "Optional override minutes CodeDeploy waits before terminating Blue tasks (defaults per workspace in locals.tf)"
   type        = number
-  default     = 5
+  default     = null
 }
