@@ -1,13 +1,15 @@
 resource "aws_lb" "app" {
-  name               = "${var.project_name}-alb"
+  name               = "${local.name_prefix}-alb"
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
   subnets            = aws_subnet.public[*].id
+
+  tags = local.common_tags
 }
 
 resource "aws_lb_target_group" "blue" {
-  name        = "${var.project_name}-blue-tg"
+  name        = "${local.name_prefix}-blue-tg"
   port        = 80
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
@@ -20,10 +22,12 @@ resource "aws_lb_target_group" "blue" {
     interval            = 15
     matcher             = "200"
   }
+
+  tags = local.common_tags
 }
 
 resource "aws_lb_target_group" "green" {
-  name        = "${var.project_name}-green-tg"
+  name        = "${local.name_prefix}-green-tg"
   port        = 80
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
@@ -36,6 +40,8 @@ resource "aws_lb_target_group" "green" {
     interval            = 15
     matcher             = "200"
   }
+
+  tags = local.common_tags
 }
 
 resource "aws_lb_listener" "prod" {
