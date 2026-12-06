@@ -67,3 +67,8 @@ output "codedeploy_deployment_group_name" {
   description = "CodeDeploy ECS deployment group name"
   value       = aws_codedeploy_deployment_group.ecs_bluegreen.deployment_group_name
 }
+
+output "cloudwatch_log_group_name" {
+  description = "CloudWatch log group name for ECS container logs"
+  value       = aws_cloudwatch_log_group.ecs.name
+}
