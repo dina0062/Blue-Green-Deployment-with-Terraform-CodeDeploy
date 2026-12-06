@@ -33,6 +33,12 @@ resource "aws_ecs_task_definition" "app" {
           protocol      = "tcp"
         }
       ]
+      environment = [
+        {
+          name  = "DYNAMODB_TABLE_NAME"
+          value = aws_dynamodb_table.app.name
+        }
+      ]
     }
   ])
 
