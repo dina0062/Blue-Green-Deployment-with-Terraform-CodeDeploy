@@ -1,19 +1,23 @@
 resource "aws_ecr_repository" "app" {
-  name                 = "${var.project_name}-app"
+  name                 = "${local.name_prefix}-app"
   image_tag_mutability = "MUTABLE"
   force_delete         = true
+
+  tags = local.common_tags
 }
 
 resource "aws_ecs_cluster" "main" {
-  name = "${var.project_name}-cluster"
+  name = "${local.name_prefix}-cluster"
+
+  tags = local.common_tags
 }
 
 resource "aws_ecs_task_definition" "app" {
-  family                   = "${var.project_name}-app"
+  family                   = "${local.name_prefix}-app"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = var.task_cpu
-  memory                   = var.task_memory
+  cpu                      = local.task_cpu
+  memory                   = local.task_memory
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
 
@@ -31,13 +35,15 @@ resource "aws_ecs_task_definition" "app" {
       ]
     }
   ])
+
+  tags = local.common_tags
 }
 
 resource "aws_ecs_service" "app" {
-  name            = "${var.project_name}-service"
+  name            = "${local.name_prefix}-service"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.app.arn
-  desired_count   = var.desired_count
+  desired_count   = local.desired_count
   launch_type     = "FARGATE"
 
   deployment_controller {
@@ -61,4 +67,6 @@ resource "aws_ecs_service" "app" {
   }
 
   depends_on = [aws_lb_listener.prod, aws_lb_listener.test]
+
+  tags = local.common_tags
 }
